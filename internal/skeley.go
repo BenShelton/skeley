@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"html/template"
@@ -102,13 +103,13 @@ func (s *Skeley) Execute() error {
 		return fmt.Errorf("error creating subFS: %w", err)
 	}
 
-	root, files, err := s.findAndParseTemplates(filesFS, template.FuncMap{})
+	templateMap, err := s.findAndParseTemplates(filesFS, template.FuncMap{})
 	if err != nil {
 		return err
 	}
 
-	for _, fl := range files {
-		if err := s.renderFile(root, fl, vars); err != nil {
+	for path, tmpl := range templateMap {
+		if err := s.renderFile(tmpl, path, vars); err != nil {
 			return err
 		}
 	}
@@ -160,10 +161,8 @@ func (s *Skeley) getGoModPath() string {
 	return filepath.Join(s.outputPath, "go.mod")
 }
 
-func (s *Skeley) findAndParseTemplates(fsys fs.FS, funcMap template.FuncMap) (*template.Template, []string, error) {
-	root := template.New("")
-
-	filenames := []string{}
+func (s *Skeley) findAndParseTemplates(fsys fs.FS, funcMap template.FuncMap) (map[string]*template.Template, error) {
+	templates := map[string]*template.Template{}
 
 	err := fs.WalkDir(fsys, ".", func(path string, info fs.DirEntry, e1 error) error {
 		if e1 != nil {
@@ -176,26 +175,38 @@ func (s *Skeley) findAndParseTemplates(fsys fs.FS, funcMap template.FuncMap) (*t
 				return e2
 			}
 
-			filenames = append(filenames, path)
-			t := root.New(path).Funcs(funcMap)
-			_, e2 = t.Parse(string(b))
+			t, e2 := template.New(path).Funcs(funcMap).Parse(string(b))
 			if e2 != nil {
 				s.log.Err(e2).Str("path", path).Msg("parsing template file")
 				return e2
 			}
+
+			templates[path] = t
 		}
 
 		return nil
 	})
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 
-	return root, filenames, nil
+	return templates, nil
 }
 
 func (s *Skeley) renderFile(tmpl *template.Template, name string, vars templateVars) error {
-	output := filepath.Join(s.outputPath, name)
+	// Our paths could themselves be templates, so render it
+	pathTmpl, err := template.New("").Parse(name)
+	if err != nil {
+		s.log.Err(err).Msg("error creating template from name")
+		return err
+	}
+	nameBuf := &bytes.Buffer{}
+	if err := pathTmpl.Execute(nameBuf, vars); err != nil {
+		s.log.Err(err).Msg("error executing path template")
+		return err
+	}
+
+	output := filepath.Join(s.outputPath, nameBuf.String())
 
 	if err := os.MkdirAll(filepath.Dir(output), 0775); err != nil {
 		s.log.Err(err).Msg("making containing directory")
@@ -209,7 +220,7 @@ func (s *Skeley) renderFile(tmpl *template.Template, name string, vars templateV
 	}
 	defer f.Close()
 
-	if err := tmpl.ExecuteTemplate(f, name, vars); err != nil {
+	if err := tmpl.Execute(f, vars); err != nil {
 		s.log.Err(err).Msg("executing template")
 		return err
 	}

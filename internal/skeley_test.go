@@ -151,9 +151,9 @@ func TestFindAndParseTemplates(t *testing.T) {
 
 		inpFS := os.DirFS("./testdata/simple-module/input/files")
 
-		_, files, err := sk.findAndParseTemplates(inpFS, template.FuncMap{})
+		tmplMap, err := sk.findAndParseTemplates(inpFS, template.FuncMap{})
 		require.NoError(t, err)
-		require.NotEmpty(t, files)
+		require.NotEmpty(t, tmplMap)
 	})
 }
 
@@ -175,6 +175,7 @@ func TestExecute(t *testing.T) {
 			OutputPath: dir,
 			DynamicVars: map[string]string{
 				"some_key": "from-command-line",
+				"name": "bar",
 			},
 		})
 
