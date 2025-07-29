@@ -30,28 +30,32 @@ type templateVars struct {
 	Module     string
 	BinaryName string
 	GoVersion  string
+	Dynamic    map[string]string
 }
 
 type SkeleyConfig struct {
-	Logger     zerolog.Logger
-	InputFS    fs.FS
-	OutputPath string
+	Logger      zerolog.Logger
+	InputFS     fs.FS
+	OutputPath  string
+	DynamicVars map[string]string
 }
 
 func NewSkeley(conf SkeleyConfig) *Skeley {
 	return &Skeley{
-		log:        conf.Logger,
-		conf:       conf,
-		inputFS:    conf.InputFS,
-		outputPath: conf.OutputPath,
+		log:         conf.Logger,
+		conf:        conf,
+		inputFS:     conf.InputFS,
+		outputPath:  conf.OutputPath,
+		dynamicVars: conf.DynamicVars,
 	}
 }
 
 type Skeley struct {
-	log        zerolog.Logger
-	conf       SkeleyConfig
-	inputFS    fs.FS
-	outputPath string
+	log         zerolog.Logger
+	conf        SkeleyConfig
+	inputFS     fs.FS
+	outputPath  string
+	dynamicVars map[string]string
 }
 
 func (s *Skeley) ListTemplates() ([]string, error) {
@@ -79,7 +83,9 @@ func (s *Skeley) Execute() error {
 		return err
 	}
 
-	vars := templateVars{}
+	vars := templateVars{
+		Dynamic: s.dynamicVars,
+	}
 	if !config.NotModule {
 		s.log.Debug().Msg("template is configured as go module, attempting to parse go.mod")
 		mod, err := s.parseModule()

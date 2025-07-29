@@ -18,7 +18,7 @@ func Root() *cobra.Command {
 			cmd.SilenceErrors = true
 		},
 		RunE: func(cmd *cobra.Command, args []string) error {
-			fmt.Println("hello world")
+			fmt.Println("hello from-command-line")
 			return nil
 		},
 	}

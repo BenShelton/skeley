@@ -173,6 +173,9 @@ func TestExecute(t *testing.T) {
 		sk := NewSkeley(SkeleyConfig{
 			InputFS:    inpFS,
 			OutputPath: dir,
+			DynamicVars: map[string]string{
+				"some_key": "from-command-line",
+			},
 		})
 
 		require.NoError(t, sk.Execute())

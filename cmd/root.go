@@ -8,10 +8,11 @@ import (
 )
 
 func Root() *cobra.Command {
+	dynamicVars := map[string]string{}
 	rootCmd := &cobra.Command{
 		Use:   "skeley [OPTS] <TEMPLATE_NAME>",
 		Short: "Execute directory templates",
-		Args: cobra.ExactArgs(1),
+		Args:  cobra.ExactArgs(1),
 		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
 			// So we don't print usage messages on execution errors
 			cmd.SilenceUsage = true
@@ -28,9 +29,10 @@ func Root() *cobra.Command {
 			}
 
 			skeley := internal.NewSkeley(internal.SkeleyConfig{
-				Logger: config.InitLogger(),
-				InputFS: inputFS,
-				OutputPath: viper.GetString(config.OutputDirectory),
+				Logger:      config.InitLogger(),
+				InputFS:     inputFS,
+				OutputPath:  viper.GetString(config.OutputDirectory),
+				DynamicVars: dynamicVars,
 			})
 			return skeley.Execute()
 		},
@@ -40,6 +42,7 @@ func Root() *cobra.Command {
 
 	rootCmd.Flags().StringP(config.OutputDirectory, "o", config.DefaultOutputDirectory, "Where to output the rendered template")
 	rootCmd.Flags().StringP(config.InputType, "i", config.DefaulInputType.String(), "Where to load the template from")
+	rootCmd.Flags().StringToStringVar(&dynamicVars, "var", map[string]string{}, "Specify a dynamic variable. Can be given multiple times")
 
 	rootCmd.AddCommand(
 		List(),
