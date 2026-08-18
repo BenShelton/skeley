@@ -1,7 +1,7 @@
 package internal
 
 import (
-	"html/template"
+	"text/template"
 	"io/fs"
 	"os"
 	"path/filepath"
