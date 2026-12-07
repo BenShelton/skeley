@@ -11,6 +11,7 @@ builds:
       - darwin
     goarch:
       - amd64
+      - arm64
 archives:
   - format: binary
     name_template: "{{ .Binary }}_{{ .Os }}_{{ .Arch }}"
